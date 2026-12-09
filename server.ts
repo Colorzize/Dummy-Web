@@ -125,6 +125,19 @@ const INITIAL_PRODUCTS: ProductItem[] = [
     imageUrl: '/src/assets/images/product_encrypted_ssd_1796812007500.jpg',
     specs: ['XTS-AES 256-bit Hardware', '2TB NVMe Gen4', 'Onboard Physical Keypad'],
   },
+  {
+    id: 4,
+    sku: 'KSL-PHN-01',
+    name: 'Kestrel Graphene Handset',
+    category: 'Secure Mobile',
+    price: 890,
+    stock: 0,
+    tagline: 'Hardened smartphone with physical microphone and radio kill switch',
+    description:
+      'De-googled enterprise mobile handset built on an anodized chassis featuring hardware baseband isolation, verified boot, and an external privacy switch.',
+    imageUrl: '/src/assets/images/product_secure_phone_1796860118239.jpg',
+    specs: ['Hardened OS Verified Boot', 'Physical Radio Kill Switch', 'Titan-Class Secure Element'],
+  },
 ];
 
 const INITIAL_REVIEWS: ReviewItem[] = [
@@ -519,6 +532,54 @@ async function startServer() {
     });
   });
 
+  app.get('/api/admin/products', (req: Request, res: Response) => {
+    const { user, tamperedAdmin } = getSessionFromRequest(req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    if (user.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Forbidden: administrator privileges required',
+        currentRole: user.role,
+      });
+    }
+    return res.json({
+      flagTriggered: tamperedAdmin ? 'FLAG{broken_auth_cookie_tamper}' : undefined,
+      products,
+    });
+  });
+
+  app.post('/api/admin/products/:id/stock', (req: Request, res: Response) => {
+    const { user, tamperedAdmin } = getSessionFromRequest(req);
+    if (!user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    if (user.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Forbidden: administrator privileges required',
+        currentRole: user.role,
+      });
+    }
+
+    const productId = Number(req.params.id);
+    const product = products.find((p) => p.id === productId);
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    const amount = Number(req.body?.amount ?? 0);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10000) {
+      return res.status(400).json({ error: 'Stock amount must be a positive number' });
+    }
+
+    product.stock += Math.floor(amount);
+    return res.json({
+      product,
+      products,
+      flagTriggered: tamperedAdmin ? 'FLAG{broken_auth_cookie_tamper}' : undefined,
+    });
+  });
+
   // Challenge 3: IDOR on Order Receipts
   app.get('/api/orders', (req: Request, res: Response) => {
     const { user } = getSessionFromRequest(req);
@@ -689,6 +750,11 @@ async function startServer() {
     for (const item of items) {
       const catalogProduct = products.find((p) => p.id === Number(item.productId));
       if (!catalogProduct) continue;
+      if (catalogProduct.stock <= 0) {
+        return res.status(400).json({
+          error: `${catalogProduct.name} is currently out of stock.`,
+        });
+      }
       const qty = Number(item.quantity ?? 1);
       // Intentional flaw: trusts client-supplied unitPrice & negative quantities
       const unitPrice = item.unitPrice !== undefined ? Number(item.unitPrice) : catalogProduct.price;
@@ -698,6 +764,8 @@ async function startServer() {
 
       if (qty <= 0 || unitPrice < catalogProduct.price) {
         logicFlawTriggered = true;
+      } else {
+        catalogProduct.stock = Math.max(0, catalogProduct.stock - qty);
       }
     }
 

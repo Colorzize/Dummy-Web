@@ -251,7 +251,7 @@ export function CatalogView({
               Browse Hardware
             </button>
             <span className="text-xs text-slate-500">
-              3 appliances in stock · Ships within 24 hours
+              4 hardware appliances · Ships within 24 hours
             </span>
           </div>
         </div>
@@ -408,7 +408,13 @@ export function CatalogView({
                       <span aria-hidden="true">·</span>
                       <span className="font-mono">{product.sku}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{product.stock} in stock</span>
+                      <span
+                        className={`tabular-nums ${
+                          product.stock <= 0 ? 'text-red-700 font-medium' : ''
+                        }`}
+                      >
+                        {product.stock <= 0 ? 'Out of Stock' : `${product.stock} in stock`}
+                      </span>
                     </div>
 
                     <div className="flex items-baseline justify-between gap-4">
@@ -431,10 +437,15 @@ export function CatalogView({
                     </button>
                     <button
                       type="button"
+                      disabled={product.stock <= 0}
                       onClick={() => addToCart(product)}
-                      className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                        product.stock <= 0
+                          ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                          : 'text-white bg-blue-700 hover:bg-blue-800 cursor-pointer'
+                      }`}
                     >
-                      Add to Cart
+                      {product.stock <= 0 ? 'Out of Stock' : 'Add to Cart'}
                     </button>
                   </div>
                 </div>

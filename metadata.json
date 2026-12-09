@@ -1,0 +1,8 @@
+{
+  "name": "Kestrel Web Security Lab",
+  "description": "An interactive, sandboxed enterprise hardware storefront and portal built for hands-on web application security testing and OWASP training.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
